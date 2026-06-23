@@ -1,6 +1,6 @@
-# Ralph Loop Plugin
+# Ralph Loop Plugin (rivi fork)
 
-Implementation of the Ralph Wiggum technique for iterative, self-referential AI development loops in Claude Code.
+Implementation of the Ralph Wiggum technique for iterative, self-referential AI development loops in Claude Code, with **checkpoint support** for periodic mid-loop inspection.
 
 ## What is Ralph Loop?
 
@@ -53,12 +53,66 @@ Start a Ralph loop in your current session.
 
 **Usage:**
 ```bash
-/ralph-loop "<prompt>" --max-iterations <n> --completion-promise "<text>"
+/ralph-loop PROMPT [--max-iterations <n>] [--completion-promise "<text>"] [--checkpoint-interval <n>] [--checkpoint-file <path>] [--checkpoint-result-file <path>]
+```
+
+Prompts can be written without quotes (multiple words are joined automatically):
+```bash
+/ralph-loop Build a REST API for todos --max-iterations 30
 ```
 
 **Options:**
 - `--max-iterations <n>` - Stop after N iterations (default: unlimited)
-- `--completion-promise <text>` - Phrase that signals completion
+- `--completion-promise <text>` - Phrase that signals completion (multi-word must be quoted)
+- `--checkpoint-interval <n>` - Run checkpoint command every N iterations (default: disabled)
+- `--checkpoint-file <path>` - File containing the checkpoint shell command
+- `--checkpoint-result-file <path>` - File where checkpoint output is written (default: `.claude/ralph-loop-checkpoint-latest.md`)
+
+### Checkpoints
+
+Checkpoints let you inject a shell command that runs automatically every N iterations (executed by the Stop hook, not by Claude). This is useful for running tests, linters, or any external verification step on a schedule without modifying the main prompt.
+
+**Setup:**
+
+1. Write the command into a file:
+
+```bash
+echo 'npm test -- --reporter=json > {{result_file}}' > .checkpoint.sh
+```
+
+Available template variables inside the checkpoint file:
+- `{{iteration}}` - current iteration number
+- `{{checkpoint_interval}}` - configured interval
+- `{{result_file}}` - path to the checkpoint result file
+
+2. Start the loop with checkpoint options:
+
+```bash
+/ralph-loop Fix all failing tests --completion-promise "ALL TESTS PASS" \
+  --max-iterations 40 \
+  --checkpoint-interval 5 \
+  --checkpoint-file .checkpoint.sh
+```
+
+**What happens:**
+
+- Every 5 iterations the Stop hook runs `.checkpoint.sh`
+- Result (stdout + exit status) is written to `.claude/ralph-loop-checkpoint-latest.md`
+- A notification block is appended to the prompt so Claude can read the result
+- Claude is instructed **not** to re-run the checkpoint command itself
+
+### Monitoring
+
+```bash
+# View current iteration
+grep '^iteration:' .claude/ralph-loop.local.md
+
+# View full loop state
+head -10 .claude/ralph-loop.local.md
+
+# View latest checkpoint result
+cat .claude/ralph-loop-checkpoint-latest.md
+```
 
 ### /cancel-ralph
 

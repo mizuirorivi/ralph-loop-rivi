@@ -1,0 +1,9 @@
+{
+  "name": "ralph-loop-rivi",
+  "version": "1.0.0",
+  "description": "Ralph Loop with checkpoint support: runs a prompt in a loop and injects checkpoint instructions every N iterations.",
+  "author": {
+    "name": "mizuirorivi",
+    "email": "onodaha@gmail.com"
+  }
+}
